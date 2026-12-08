@@ -1,0 +1,9 @@
+﻿Resultado,Estimación S1,Validación S2,Estado,Recomendación S3
+Media de contactos,2.5676,IC BCa 95%: [2.5419; 2.5949],"Preciso, sensible a outliers",Complementar con mediana; revisar valores extremos
+Proporción de contratación,0.112654,IC BCa 95%: [0.109644; 0.115640],Estable bajo bootstrap,Considerar desbalance de clases en el modelamiento
+Media de edad,40.0241,IC BCa 95%: [39.9214; 40.1259],Estable bajo bootstrap,Evaluar su utilidad predictiva junto a otras variables
+Diferencia de edad según contratación,1.0020,p permutación: 0.00009999,Decisión estable,Evaluar relevancia práctica; no inferir causalidad
+age - campaign,0.0057,IC bootstrap 95%: [-0.0042; 0.0151],IC incluye cero,No asumir relevancia predictiva solo por significancia
+age - previous,-0.0126,IC bootstrap 95%: [-0.0230; -0.0022],Signo estable; asociación débil,No asumir relevancia predictiva solo por significancia
+campaign - previous,-0.0874,IC bootstrap 95%: [-0.0964; -0.0785],Signo estable; asociación débil,No asumir relevancia predictiva solo por significancia
+Observación influyente en campaign,Índice 4107; 56 contactos,Cambio jackknife: -0.001297,Influencia individual pequeña,"Revisar el registro, sin eliminarlo automáticamente"
