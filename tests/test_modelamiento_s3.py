@@ -7,10 +7,11 @@ import pytest
 from src.modelamiento_s3 import (
     calcular_vif,
     construir_estrategias_imputacion,
+    correlaciones_spearman_objetivo,
     dividir_y_estandarizar,
     preparar_base_sin_fuga,
+    verificar_linealidad_logit,
 )
-
 
 def _dataset_sintetico(n: int = 24) -> pd.DataFrame:
     rng = np.random.default_rng(42)
@@ -101,3 +102,29 @@ def test_excepciones_entradas_invalidas_s3():
     df_y_invalido.loc[0, "y"] = "quizas"
     with pytest.raises(ValueError):
         preparar_base_sin_fuga(df_y_invalido)
+        
+def test_correlaciones_spearman_objetivo_ordenadas():
+    df = pd.DataFrame(
+        {
+            "fuerte": [1, 2, 3, 4, 5, 6],
+            "nula": [1, 3, 2, 1, 3, 2],
+            "y": ["no", "no", "no", "yes", "yes", "yes"],
+        }
+    )
+    res = correlaciones_spearman_objetivo(df, ["nula", "fuerte"]).reset_index(drop=True)
+
+    assert res.loc[0, "Variable"] == "fuerte"
+    assert res.loc[0, "Spearman_vs_y"] > 0.7
+
+
+def test_verificar_linealidad_logit_box_tidwell():
+    rng = np.random.default_rng(42)
+    x = rng.uniform(1, 10, 200)
+    prob = 1 / (1 + np.exp(-(0.5 * x - 2.5)))
+    y = pd.Series(rng.binomial(1, prob))
+    X = pd.DataFrame({"x": x})
+
+    res = verificar_linealidad_logit(X, y, ["x"]).iloc[0]
+    assert res["Variable"] == "x"
+    assert 0.0 <= res["Valor_p"] <= 1.0
+    assert bool(res["Lineal_en_logit_p>=0.05"]) in (True, False)

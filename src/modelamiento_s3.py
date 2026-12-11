@@ -48,7 +48,7 @@ VARS_PARSIMONIOSAS_VIF = [
     "campaign",
     "previous",
     "edu_anos",
-    "euribor3m",
+    "nr.employed",
     "cons.conf.idx",
     "contact_telephone",
     "poutcome_nonexistent",
@@ -318,6 +318,64 @@ def bootstrap_odds_ratios(
                 "OR_Boot_IC_inf": float(or_lo),
                 "OR_Boot_IC_sup": float(or_hi),
                 "Estable_sin_cruzar_1": bool(estable),
+            }
+        )
+
+    return pd.DataFrame(filas)
+
+def correlaciones_spearman_objetivo(
+    df_raw: pd.DataFrame, columnas: list[str] | None = None
+) -> pd.DataFrame:
+    """Calcula la correlación de Spearman de predictores numéricos contra la variable objetivo y."""
+    if "y" not in df_raw.columns:
+        raise ValueError("El DataFrame debe contener la columna objetivo 'y'.")
+
+    y_bin = df_raw["y"].map({"no": 0, "yes": 1})
+    if y_bin.isna().any():
+        raise ValueError("La columna 'y' contiene valores distintos de 'yes'/'no'.")
+
+    if columnas is None:
+        columnas = [
+            "pdays",
+            "nr.employed",
+            "euribor3m",
+            "emp.var.rate",
+            "previous",
+            "campaign",
+            "age",
+        ]
+
+    filas = []
+    for col in columnas:
+        if col not in df_raw.columns:
+            raise ValueError(f"Columna '{col}' no encontrada en el DataFrame.")
+        rho = float(df_raw[col].corr(y_bin, method="spearman"))
+        filas.append({"Variable": col, "Spearman_vs_y": rho, "Abs_Spearman": abs(rho)})
+
+    return pd.DataFrame(filas).sort_values(by="Abs_Spearman", ascending=False)
+
+
+def verificar_linealidad_logit(
+    X_tr: pd.DataFrame, y_tr: pd.Series, columnas_continuas: list[str]
+) -> pd.DataFrame:
+    """Evalúa linealidad en el logit (Box-Tidwell) agregando x * ln(x) en entrenamiento."""
+    filas = []
+    for col in columnas_continuas:
+        s = X_tr[col].astype(float)
+        desplazamiento = 1.0 - float(s.min()) if s.min() <= 0 else 0.0
+        x_pos = s + desplazamiento
+        interaccion = x_pos * np.log(x_pos)
+        X_bt = sm.add_constant(
+            pd.DataFrame({col: x_pos, f"{col}_x_ln": interaccion}, index=X_tr.index)
+        )
+        fit = sm.Logit(y_tr, X_bt).fit(disp=False, maxiter=200)
+        p_val = float(fit.pvalues[f"{col}_x_ln"])
+        filas.append(
+            {
+                "Variable": col,
+                "Coef_interaccion": float(fit.params[f"{col}_x_ln"]),
+                "Valor_p": p_val,
+                "Lineal_en_logit_p>=0.05": bool(p_val >= 0.05),
             }
         )
 
